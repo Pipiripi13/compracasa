@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compras de casa</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#f3c64a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Compras">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, plain, one-tap household tool
+   IDEA: the market stall board on the fridge — big produce tiles you tap
+   PICTURE: the tile grid itself, drawn produce on each tile
+   COLOUR and TYPE: white, ink, tomato accent, butter support, green for bought; Nunito
+   LAYOUT: one column, tabs on top, tiles fill the first screen */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16130f);--ink:light-dark(#1f1a14,#f5efe4);--mute:light-dark(#6d655a,#b3a998);--card:light-dark(#faf6ef,#221e18);--line:light-dark(#ebe3d6,#363027);--tom:#d9432b;--tomS:light-dark(#fdebe7,#3a1f19);--but:#f3c64a;--grn:light-dark(#2f6b3a,#7cc08a);--grnS:light-dark(#e6f2e8,#1c2b1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;font-weight:900;line-height:1.05;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--tom);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--but);color:#1f1a14;padding:18px 0 0}
+.top h1{font-size:clamp(28px,6vw,40px)}
+.top p{margin:4px 0 14px;font-size:15px;opacity:.8}
+.tabs{display:flex;gap:6px}
+.tabs button{border:0;background:transparent;padding:12px 18px;min-height:48px;border-radius:14px 14px 0 0;font-weight:800;color:#1f1a14;position:relative}
+.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.tabs .dot{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;margin-left:6px;border-radius:12px;background:var(--tom);color:#fff;font-size:13px}
+.tabs .dot:empty{display:none}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Compras de casa</h1>
+    <p>Lo que falta en la cocina, avisado con un toque.</p>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="t-pedir" aria-selected="false" data-v="pedir">Avisar</button>
+      <button role="tab" id="t-lista" aria-selected="false" data-v="lista">Por comprar<span class="dot" id="dot"></span></button>
+    </div>
+  </div>
+</header>
+
+<style>
+.status{margin:16px 0 0;padding:12px 14px;border-radius:12px;background:var(--card);color:var(--mute);font-size:15px}
+.status:empty{display:none}
+.view{padding:22px 0 40px}
+.view[hidden]{display:none}
+.lead{font-size:clamp(22px,4.5vw,30px);margin-bottom:6px}
+.sub{margin:0 0 18px;color:var(--mute)}
+.grid{display:grid;gap:10px}
+.tile{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px 10px 10px;min-height:88px;border-radius:18px;border:2px solid var(--line);background:var(--card);text-align:left;transition:transform .12s,border-color .15s,background .15s}
+.tile:active{transform:scale(.985)}
+.ph{flex:none;width:68px;height:68px;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:contain}
+.ph svg{width:56px;height:56px}
+.tile .t{flex:1;display:grid;gap:1px}
+.tile b{font-size:17px;font-weight:800;line-height:1.25}
+.tile small{font-size:14px;color:var(--mute)}
+.c-proteina{--cb:light-dark(#fde3dc,#3b211b)}.c-carbo{--cb:light-dark(#fbeccb,#362a13)}.c-verdura{--cb:light-dark(#dff0e1,#1b2d1f)}.c-fruta{--cb:light-dark(#f8e0ee,#36202e)}.c-dulce{--cb:light-dark(#eee2d6,#2f241b)}.c-limpieza{--cb:light-dark(#dcebf6,#1a2732)}.c-mascota{--cb:light-dark(#e8e2f4,#262033)}
+.tile[class*=c-],.row[class*=c-]{background:var(--cb);border-color:transparent}
+.tile.on{border-color:var(--tom);box-shadow:inset 0 0 0 1px var(--tom)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+.legend button{min-height:40px;padding:6px 14px;border-radius:999px;font-size:14px;font-weight:800;background:var(--cb,var(--card));border:2px solid transparent;color:var(--ink)}
+.legend button[aria-pressed=true]{border-color:var(--ink)}
+.tile .st{font-size:13px;font-weight:800;color:var(--tom)}
+.tile .st:empty{display:none}
+.tick{flex:none;width:34px;height:34px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center}
+.tick svg{opacity:0}
+.tile.on .tick{background:var(--tom);border-color:var(--tom)}
+.tile.on .tick svg{opacity:1}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:18px;text-align:center;color:var(--mute)}
+</style>
+<main class="wrap">
+  <div class="status" id="status">Cargando…</div>
+
+  <section class="view" id="v-pedir" hidden>
+    <h2 class="lead">¿Qué hace falta?</h2>
+    <p class="sub">Toca lo que se está acabando. Si te equivocas, tócalo otra vez para quitar el aviso.</p>
+    <ul class="legend" id="legend"></ul>
+    <div class="grid" id="grid"></div>
+  </section>
+
+<style>
+.alert{display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;background:var(--tom);color:#fff;margin-bottom:18px}
+.alert.ok{background:var(--grnS);color:var(--grn)}
+.alert .n{font-size:clamp(40px,9vw,56px);font-weight:900;line-height:1}
+.alert p{margin:0;font-size:17px;font-weight:800}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:2px solid var(--line)}
+.row .ph{width:56px;height:56px}
+.row .t small{display:block;font-size:13px;color:var(--mute)}
+.row .t{flex:1}
+.row .t b{display:block;font-size:18px}
+.row .t span{font-size:14px;color:var(--mute);white-space:nowrap}
+.btn{border:0;border-radius:14px;min-height:44px;padding:10px 16px;font-weight:800;background:var(--grn);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.red{background:transparent;color:var(--tom);border:2px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+h3{font-size:20px;font-weight:900;margin:34px 0 10px}
+form.add{display:flex;flex-wrap:wrap;gap:10px}
+form.add input,form.add select{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);padding:10px 14px;font-size:16px}
+form.add input{flex:1 1 200px}
+</style>
+  <section class="view" id="v-lista" hidden>
+    <div class="alert" id="alert"><span class="n" id="count">0</span><p id="alertTxt">Nada pendiente</p></div>
+    <ul class="rows" id="pend"></ul>
+    <div class="bar">
+      <button class="btn ghost" id="allBought" hidden>Marcar todo como comprado</button>
+    </div>
+
+    <div id="pushBox">
+      <h3>Notificaciones en este celular</h3>
+      <p class="note" id="pushNote">Ingresa tu clave de dueño para activar los avisos en este dispositivo.</p>
+      <form class="add" id="pinForm">
+        <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Clave de dueño" aria-label="Clave de dueño" required>
+        <button class="btn" type="submit">Entrar</button>
+      </form>
+      <div class="bar" id="pushBtns" hidden>
+        <button class="btn" id="enable">Activar notificaciones</button>
+        <button class="btn ghost" id="testPush">Enviar una prueba</button>
+        <button class="btn ghost" id="logout">Salir del modo dueño</button>
+      </div>
+    </div>
+
+    <div id="manage" hidden>
+      <h3>Productos de la lista</h3>
+      <ul class="rows" id="prods"></ul>
+      <h3>Agregar producto</h3>
+      <form class="add" id="addForm">
+        <input id="newName" placeholder="Ej. Arroz, Leche, Huevos" maxlength="40" required aria-label="Nombre del producto">
+        <input id="newDesc" placeholder="Descripción (opcional)" maxlength="60" aria-label="Descripción">
+        <select id="newCat" aria-label="Grupo"><option value="proteina">Proteínas</option><option value="carbo">Carbohidratos</option><option value="verdura">Verduras</option><option value="fruta">Frutas</option><option value="dulce">Dulce</option><option value="limpieza">Limpieza</option><option value="mascota">Mascota</option></select>
+        <select id="newIcon" aria-label="Dibujo">
+          <option value="bolsa">Dibujo: bolsa</option>
+          <option value="papa">Dibujo: papa</option>
+          <option value="pollo">Dibujo: pollo</option>
+        </select>
+        <button class="btn" type="submit">Agregar</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<style>
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,140%);max-width:calc(100% - 32px);padding:14px 20px;border-radius:16px;background:var(--ink);color:var(--bg);font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .25s;z-index:9}
+.toast.show{transform:translate(-50%,0)}
+</style>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
